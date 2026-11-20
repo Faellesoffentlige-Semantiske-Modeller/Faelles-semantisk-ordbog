@@ -4,6 +4,7 @@ services:
     container_name: fuseki2
     environment:
       FUSEKI_DATASET_1: Metadataordbog
+      FUSEKI_DATASET_2: Organisationsregister
     ports:
       - "3031:3030"
     volumes:

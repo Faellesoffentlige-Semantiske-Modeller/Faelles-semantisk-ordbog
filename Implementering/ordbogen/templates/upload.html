@@ -1,6 +1,6 @@
-{% from "_back.html" import back_link %}
-{% from "_toast.html" import toast_container, toast %}
-{% from "_form_error.html" import form_error_message %}
+{% from "designsystem/_back.html" import back_link %}
+{% from "designsystem/_toast.html" import toast_container, toast %}
+{% from "designsystem/_form_error.html" import form_error_message %}
 {% set ttl_error = errors.get(ttl_field) %}
 {% set namespace_error = errors.get(namespace_field) %}
 {% set prefix_error = errors.get(prefix_field) %}
@@ -12,8 +12,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Upload RDF Vokabular</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dkfds/css/dkfds.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ordbog.css') }}">
 </head>
 <body>
   <main class="container">
@@ -206,8 +207,8 @@
     </section>
   </main>
 
-  <script src="{{ url_for('static', filename='dkfds/js/dkfds.js') }}"></script>
-  <script src="{{ url_for('static', filename='toast.js') }}"></script>
+  <script src="{{ url_for('designsystem.static', filename='dkfds/js/dkfds.js') }}"></script>
+  <script src="{{ url_for('designsystem.static', filename='toast.js') }}"></script>
   <script>
     (function () {
       var MESSAGES = {{ {"missingTtl": missing_ttl, "missingNamespace": missing_namespace}|tojson }};

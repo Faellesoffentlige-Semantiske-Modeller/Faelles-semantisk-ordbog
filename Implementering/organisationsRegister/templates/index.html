@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Organisations Register</title>
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+</head>
+<body class="has-footer">
+  <main class="container">
+    <h1>Organisations Register</h1>
+
+    {# <div class="row card-row nav-cards">
+      <div class="col-12 col-md-6">
+        <section class="card nav-card">
+          <div class="card-content">
+            <span class="card-subheading">Upload</span>
+            <h2 class="card-heading">
+              <a href="{{ url_for('upload.index') }}">Upload TTL</a>
+            </h2>
+            <p>Upload en TTL-fil som en ny named graph i ordbogen.</p>
+          </div>
+        </section>
+      </div>
+      <div class="col-12 col-md-6">
+        <section class="card nav-card">
+          <div class="card-content">
+            <span class="card-subheading">Overblik</span>
+            <h2 class="card-heading">
+              <a href="{{ url_for('vocabularies.index') }}">Vokabularer</a>
+            </h2>
+            <p>Se alle vokabularer i ordbogen.</p>
+          </div>
+        </section>
+      </div>
+    </div> #}
+  </main>
+  {% include "designsystem/_footer.html" %}
+</body>
+</html>

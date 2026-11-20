@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Metadataordbog</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dkfds/css/dkfds.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ordbog.css') }}">
 </head>
 <body class="has-footer">
   <main class="container">
@@ -34,8 +35,19 @@
           </div>
         </section>
       </div>
+      <div class="col-12 col-md-6">
+        <section class="card nav-card">
+          <div class="card-content">
+            <span class="card-subheading">Overblik</span>
+            <h2 class="card-heading">
+              <a href="/organisationer/">Organisationer</a>
+            </h2>
+            <p>Gå til organisations register</p>
+          </div>
+        </section>
+      </div>
     </div>
   </main>
-  {% include "_footer.html" %}
+  {% include "designsystem/_footer.html" %}
 </body>
 </html>

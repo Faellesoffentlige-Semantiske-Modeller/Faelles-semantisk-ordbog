@@ -4,7 +4,7 @@
    and by the preview on /upload (plain: nothing to click). The sorting script
    is in items.html and finds the table by its id. #}
 {% macro items_table(cards, table_id, interactive=False, describedby="") -%}
-{% set sprite = url_for('static', filename='dkfds/img/all-svg-icons.svg') -%}
+{% set sprite = url_for('designsystem.static', filename='dkfds/img/all-svg-icons.svg') -%}
 <table class="items-table" id="{{ table_id }}"{% if describedby %} aria-describedby="{{ describedby }}"{% endif %}>
   <thead>
     <tr>

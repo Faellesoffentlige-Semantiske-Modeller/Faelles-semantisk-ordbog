@@ -18,8 +18,11 @@ def create_app(config: Config | None = None) -> Flask:
     app = Flask(__name__)
     app.config["ORDBOGEN"] = config or Config.from_env()
 
+    import designsystem
+
     from .views import items, main, upload, visualize, vocabularies
 
+    app.register_blueprint(designsystem.bp)
     app.register_blueprint(main.bp)
     app.register_blueprint(items.bp)
     app.register_blueprint(upload.bp)

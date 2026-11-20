@@ -1,12 +1,13 @@
-{% from "_back.html" import back_link %}
+{% from "designsystem/_back.html" import back_link %}
 <!doctype html>
 <html lang="da">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Vokabularer</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dkfds/css/dkfds.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ordbog.css') }}">
 </head>
 <body>
   <main class="container">

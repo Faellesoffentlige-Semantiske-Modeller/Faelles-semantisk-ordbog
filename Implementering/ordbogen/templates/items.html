@@ -1,4 +1,4 @@
-{% from "_back.html" import back_link %}
+{% from "designsystem/_back.html" import back_link %}
 {% from "_items_table.html" import items_table %}
 <!doctype html>
 <html lang="da">
@@ -6,8 +6,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Potentielle ordbogselementer</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='dkfds/css/dkfds.css') }}">
-  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='ordbog.css') }}">
 </head>
 <body>
   <main class="container">
@@ -23,12 +24,12 @@
       {{ items_table(cards, "sortingTable", interactive=True) }}
     {% endif %}
   </main>
-  <script src="{{ url_for('static', filename='dkfds/js/dkfds.js') }}"></script>
+  <script src="{{ url_for('designsystem.static', filename='dkfds/js/dkfds.js') }}"></script>
   <script>
     (function () {
       var table = document.getElementById("sortingTable");
       if (!table) return;
-      var sprite = "{{ url_for('static', filename='dkfds/img/all-svg-icons.svg') }}";
+      var sprite = "{{ url_for('designsystem.static', filename='dkfds/img/all-svg-icons.svg') }}";
       var tbody = table.tBodies[0];
       var headers = table.querySelectorAll("thead th");
       var collator = new Intl.Collator("da", { sensitivity: "base", numeric: true });
