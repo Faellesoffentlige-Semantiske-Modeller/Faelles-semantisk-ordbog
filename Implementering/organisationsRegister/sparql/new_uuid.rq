@@ -1,0 +1,2 @@
+SELECT (STRUUID() AS ?uuid)
+WHERE {}

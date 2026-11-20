@@ -1,0 +1,22 @@
+/* Organisationsregister-only styles. Loaded after designsystem/static/style.css. */
+
+/* Opret organisation: terms on the left, descriptions and dates on the right */
+.form-columns {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  align-items: start;
+}
+
+.form-column { min-width: 0; --field-width: 70%; }
+
+.form-column fieldset { min-width: 0; margin: 0; }
+
+.form-column .form-input {
+  width: var(--field-width);
+  max-width: none;
+}
+
+@media (max-width: 800px) {
+  .form-columns { grid-template-columns: 1fr; gap: 0; }
+}

@@ -21,6 +21,9 @@ services:
       FUSEKI_ENDPOINT: http://fuseki2:3030/Metadataordbog/sparql
       FUSEKI_USER: admin
       FUSEKI_PASSWORD_FILE: /run/secrets/ADMIN_PASSWORD
+      ORGREG_FUSEKI_ENDPOINT: http://fuseki2:3030/Organisationsregister/sparql
+      ORGREG_FUSEKI_USER: admin
+      ORGREG_FUSEKI_PASSWORD_FILE: /run/secrets/ADMIN_PASSWORD
     secrets:
       - ADMIN_PASSWORD
     depends_on:

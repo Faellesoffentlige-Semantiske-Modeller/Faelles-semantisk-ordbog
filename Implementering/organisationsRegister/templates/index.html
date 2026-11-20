@@ -11,15 +11,15 @@
   <main class="container">
     <h1>Organisations Register</h1>
 
-    {# <div class="row card-row nav-cards">
+    <div class="row card-row nav-cards">
       <div class="col-12 col-md-6">
         <section class="card nav-card">
           <div class="card-content">
-            <span class="card-subheading">Upload</span>
+            <span class="card-subheading">Opret</span>
             <h2 class="card-heading">
-              <a href="{{ url_for('upload.index') }}">Upload TTL</a>
+              <a href="{{ url_for('organisations.opret') }}">Opret organisation</a>
             </h2>
-            <p>Upload en TTL-fil som en ny named graph i ordbogen.</p>
+            <p>Opret en ny organisation i registret.</p>
           </div>
         </section>
       </div>
@@ -28,13 +28,13 @@
           <div class="card-content">
             <span class="card-subheading">Overblik</span>
             <h2 class="card-heading">
-              <a href="{{ url_for('vocabularies.index') }}">Vokabularer</a>
+              <a href="{{ url_for('organisations.list') }}">Organisationer</a>
             </h2>
-            <p>Se alle vokabularer i ordbogen.</p>
+            <p>Se alle organisationer i registret.</p>
           </div>
         </section>
       </div>
-    </div> #}
+    </div>
   </main>
   {% include "designsystem/_footer.html" %}
 </body>
