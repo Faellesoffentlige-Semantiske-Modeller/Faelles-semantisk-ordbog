@@ -1,0 +1,28 @@
+# Periods of existence (dcterms:PeriodOfTime), one row in VALUES per period.
+#
+# The same template serves agents and relations: ?subject is either. The app
+# sends a row only for a period that has something filled in. _:period becomes
+# a new blank node for each row. An UNDEF value was left empty in the form,
+# and the triple that uses it is skipped.
+#
+# What the app puts in each variable:
+#   ?subject      the new agent, or one of its new relations
+#   ?start, ?end  xsd:gYear, xsd:gYearMonth or xsd:date, as precise as typed
+#   ?description  text tagged @da
+PREFIX dcat:    <http://www.w3.org/ns/dcat#>
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX ovx:     <https://data.gov.dk/model/core/orgextension/>
+
+INSERT {
+  ?subject ovx:periodOfExistence _:period .
+
+  _:period a dcterms:PeriodOfTime ;
+           dcat:startDate ?start ;
+           dcat:endDate ?end ;
+           dcterms:description ?description .
+}
+WHERE {
+  VALUES (?subject ?start ?end ?description) {
+    $values
+  }
+}

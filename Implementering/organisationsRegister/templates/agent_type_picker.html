@@ -1,0 +1,35 @@
+{% from "designsystem/_back.html" import back_link %}
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Opret agent</title>
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+</head>
+<body class="has-footer">
+  <main class="container">
+    {{ back_link(url_for('main.index')) }}
+    <h1>Opret agent</h1>
+    <p>Vælg hvilken type agent du vil oprette.</p>
+
+    <div class="row card-row nav-cards">
+      {% for agent_type in agent_types %}
+        <div class="col-12 col-md-6">
+          <section class="card nav-card">
+            <div class="card-content">
+              <span class="card-subheading"><code>{{ agent_type.curie }}</code></span>
+              <h2 class="card-heading">
+                <a href="{{ url_for('agents.opret', type_key=agent_type.key) }}">{{ agent_type.title }}</a>
+              </h2>
+              <p>{{ agent_type.summary }}</p>
+            </div>
+          </section>
+        </div>
+      {% endfor %}
+    </div>
+  </main>
+  {% include "designsystem/_footer.html" %}
+</body>
+</html>

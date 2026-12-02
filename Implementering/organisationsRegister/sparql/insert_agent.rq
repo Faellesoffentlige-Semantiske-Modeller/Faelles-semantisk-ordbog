@@ -1,0 +1,41 @@
+# A new agent: the triples on the agent itself.
+#
+# The app sends one row in VALUES per agent. A value that is UNDEF in the row
+# was left empty in the form, and every triple that uses that variable is
+# skipped. That is how optional fields are left out, so this template needs
+# no IF logic.
+#
+# What the app puts in each variable:
+#   ?agent               agent-db:<uuid>, made by the app
+#   ?type                the agent type's class, e.g. org:FormalOrganization
+#   ?label               plain text, no language tag
+#   ?prefLabelDa/En      text tagged @da / @en
+#   ?givenName           persons only: plain text (xsd:string)
+#   ?familyName          persons only: plain text (xsd:string)
+#   ?name                persons only: plain text (xsd:string)
+#   ?descriptionDa/En    text tagged @da / @en
+#
+# What an agent can have more than one of is in its own template, sent in the
+# same request: insert_alt_labels.rq, insert_sub_organizations.rq,
+# insert_relations.rq, insert_members.rq and insert_periods.rq.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf:    <http://xmlns.com/foaf/0.1/>
+PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
+
+INSERT {
+  ?agent a ?type ;
+         rdfs:label ?label ;
+         skos:prefLabel ?prefLabelDa , ?prefLabelEn ;
+         foaf:givenName ?givenName ;
+         foaf:familyName ?familyName ;
+         foaf:name ?name ;
+         dcterms:description ?descriptionDa , ?descriptionEn .
+}
+WHERE {
+  VALUES (?agent ?type ?label ?prefLabelDa ?prefLabelEn
+          ?givenName ?familyName ?name
+          ?descriptionDa ?descriptionEn) {
+    $values
+  }
+}

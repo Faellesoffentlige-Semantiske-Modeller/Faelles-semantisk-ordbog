@@ -6,17 +6,25 @@ only in the dataclasses from :mod:`organisationsRegister.models`.
 
 from __future__ import annotations
 
-from rdflib import Graph, Literal, URIRef
-from rdflib.namespace import DCTERMS, RDF, RDFS, SKOS, XSD
+import re
+import uuid
+from typing import Iterable
 
+from rdflib import Graph, URIRef
+
+from .agent_types import AgentType
 from .config import Config
-from .models import OrganisationForm, OrganisationOption
-from .namespaces import ORG, SCHEMA
+from .mapping import form_from_graph, insert_agent_update
+from .models import AgentForm, AgentOption
 from .store import load_sparql, query_store, update_store
 
+# Characters that may not appear in an IRI written as <...> in SPARQL. An IRI
+# with any of them is refused before it is put into a query.
+_UNSAFE_IRI = re.compile(r'[\s<>"{}|\\^`]')
 
-class OrganisationRepository:
-    """Reads and writes organisations via Fuseki's SPARQL endpoints.
+
+class AgentRepository:
+    """Reads and writes agents via Fuseki's SPARQL endpoints.
 
     One instance is created per request; the underlying stores are built
     lazily so a read-only request never opens the update endpoint.
@@ -41,83 +49,72 @@ class OrganisationRepository:
 
     # --- reads ---------------------------------------------------------
 
-    def list_organisations(self) -> list[OrganisationOption]:
-        """Every formal organisation, by name, for the dropdowns."""
-        options = []
-        for row in self.reader.query(load_sparql("list_organisations.rq")):
+    def list_agents(self, types: Iterable[URIRef]) -> list[AgentOption]:
+        """Every agent of one of ``types``, sorted by name, for the dropdowns.
+
+        Fuseki does no inference, so asking for ``org:Organization`` does not
+        return formal organisations: list every class wanted.
+        """
+        values = " ".join(URIRef(t).n3() for t in types)
+        if not values:
+            return []
+        options: dict[str, AgentOption] = {}
+        for row in self.reader.query(load_sparql("list_agents.rq", types=values)):
+            iri = str(row.agent)
+            if iri in options:
+                continue  # an agent with two of the types is listed once
             name = row.labelDa or row.labelEn or row.labelAny or row.label
-            options.append(
-                OrganisationOption(
-                    iri=str(row.organisation),
-                    title=str(name) if name is not None else str(row.organisation),
-                )
+            options[iri] = AgentOption(
+                iri=iri,
+                title=str(name) if name is not None else iri,
+                type=str(row.type),
             )
-        return sorted(options, key=lambda option: option.title.casefold())
+        return sorted(options.values(), key=lambda option: option.title.casefold())
+
+    def get_agent(self, iri: str, agent_type: AgentType) -> AgentForm:
+        """The stored agent ``iri`` as a filled-in form, for editing.
+
+        ``iri`` must be an agent from :meth:`list_agents`; the view checks that.
+        """
+        rows = self.reader.query(load_sparql("get_agent.rq", agent=_iri_term(iri)))
+        graph = Graph()
+        for row in rows:
+            graph.add((row.s, row.p, row.o))
+        return form_from_graph(graph, URIRef(iri), agent_type)
 
     # --- writes --------------------------------------------------------
 
-    def create_organisation(self, form: OrganisationForm) -> str:
-        """Store a new formal organisation and return its IRI.
+    def create_agent(self, agent_type: AgentType, form: AgentForm) -> str:
+        """Store a new agent of ``agent_type`` and return its IRI.
 
-        The IRI is the agent base followed by a UUID that Fuseki generates
-        (``STRUUID()``). All triples, including both directions of the
-        sub-organisation links, go in one ``INSERT DATA``, so either all of
-        them are stored or none.
+        The agent and each of its relations get the agent base followed by a
+        random (version 4) UUID. The agent, its relations and their periods
+        go in one update request (see :mod:`organisationsRegister.mapping`),
+        so either all of them are stored or none.
         """
-        iri = URIRef(self.config.agent_base + self._new_uuid())
-        graph = _organisation_graph(iri, form)
-        self.writer.update(
-            load_sparql("insert_data.rq", triples=graph.serialize(format="nt"))
-        )
+        iri = self._new_iri()
+        self.writer.update(insert_agent_update(iri, agent_type, form, self._new_iri))
         return str(iri)
 
-    def _new_uuid(self) -> str:
-        """A fresh random UUID from Fuseki."""
-        for row in self.reader.query(load_sparql("new_uuid.rq")):
-            return str(row.uuid)
-        raise RuntimeError("Fuseki returned no UUID")
+    def update_agent(self, iri: str, agent_type: AgentType, form: AgentForm) -> None:
+        """Store an edited agent: remove what the form owns
+        (``delete_agent.rq``), then insert the form again.
+
+        Both go in one request, so either the whole edit is saved or nothing
+        changes. Relations still in the form keep their IRIs; new ones get a
+        new IRI.
+        """
+        delete = load_sparql("delete_agent.rq", agent=_iri_term(iri))
+        insert = insert_agent_update(URIRef(iri), agent_type, form, self._new_iri)
+        self.writer.update(delete + " ;\n" + insert)
+
+    def _new_iri(self) -> URIRef:
+        """A fresh ``agent-db:<uuid>`` IRI, for an agent or a relation."""
+        return URIRef(self.config.agent_base + str(uuid.uuid4()))
 
 
-def _organisation_graph(iri: URIRef, form: OrganisationForm) -> Graph:
-    """The triples describing a new organisation, built from the form.
-
-    Built with rdflib rather than by pasting text into a query, so quotes and
-    other special characters in what was typed are escaped correctly.
-    """
-    graph = Graph()
-    graph.add((iri, RDF.type, ORG.FormalOrganization))
-    graph.add((iri, RDFS.label, Literal(form.label)))
-    graph.add((iri, SKOS.prefLabel, Literal(form.pref_label_da, lang="da")))
-    if form.pref_label_en:
-        graph.add((iri, SKOS.prefLabel, Literal(form.pref_label_en, lang="en")))
-    if form.alt_label:
-        graph.add(
-            (iri, SKOS.altLabel, Literal(form.alt_label, lang=form.alt_label_lang))
-        )
-    if form.description_da:
-        graph.add((iri, DCTERMS.description, Literal(form.description_da, lang="da")))
-    if form.description_en:
-        graph.add((iri, DCTERMS.description, Literal(form.description_en, lang="en")))
-    if form.founding_date:
-        graph.add(
-            (iri, SCHEMA.foundingDate, Literal(form.founding_date, datatype=XSD.date))
-        )
-    if form.dissolution_date:
-        graph.add(
-            (
-                iri,
-                SCHEMA.dissolutionDate,
-                Literal(form.dissolution_date, datatype=XSD.date),
-            )
-        )
-
-    # Fuseki does not infer inverse properties, so both directions are stored.
-    if form.sub_organization_of:
-        parent = URIRef(form.sub_organization_of)
-        graph.add((iri, ORG.subOrganizationOf, parent))
-        graph.add((parent, ORG.hasSubOrganization, iri))
-    if form.has_sub_organization:
-        child = URIRef(form.has_sub_organization)
-        graph.add((iri, ORG.hasSubOrganization, child))
-        graph.add((child, ORG.subOrganizationOf, iri))
-    return graph
+def _iri_term(iri: str) -> str:
+    """``iri`` as ``<...>`` for a query, refusing one that could break out of it."""
+    if not iri or _UNSAFE_IRI.search(iri):
+        raise ValueError(f"Not a usable IRI: {iri!r}")
+    return URIRef(iri).n3()

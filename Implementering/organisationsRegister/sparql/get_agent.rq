@@ -1,0 +1,41 @@
+# Everything the agent form shows about one agent, as triples (?s ?p ?o):
+#   - the agent's own triples
+#   - its period (a blank node) and the period's triples
+#   - its relations and their triples
+#   - each relation's period and the period's triples
+#   - the agents stored as "X org:subOrganizationOf <the agent>". Those
+#     belong to the other agent, so the form shows them read-only.
+#
+# The app fills in the agent's IRI. It is always an agent from the register's
+# own list, never text typed by a user.
+PREFIX org: <http://www.w3.org/ns/org#>
+PREFIX ovx: <https://data.gov.dk/model/core/orgextension/>
+
+SELECT ?s ?p ?o
+WHERE {
+  {
+    $agent ?p ?o .
+    BIND ($agent AS ?s)
+  }
+  UNION
+  {
+    $agent ovx:periodOfExistence ?s .
+    ?s ?p ?o .
+  }
+  UNION
+  {
+    $agent ovx:hasRelation ?s .
+    ?s ?p ?o .
+  }
+  UNION
+  {
+    $agent ovx:hasRelation/ovx:periodOfExistence ?s .
+    ?s ?p ?o .
+  }
+  UNION
+  {
+    ?s org:subOrganizationOf $agent .
+    BIND (org:subOrganizationOf AS ?p)
+    BIND ($agent AS ?o)
+  }
+}

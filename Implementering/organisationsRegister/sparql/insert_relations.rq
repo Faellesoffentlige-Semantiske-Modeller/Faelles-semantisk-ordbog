@@ -1,0 +1,32 @@
+# A new agent's relations (ovx:Relation), one row in VALUES per relation.
+#
+# Relations are stored in one direction only: the agent the relation goes to
+# gets no relation back. An UNDEF value was left empty in the form, and the
+# triple that uses it is skipped.
+#
+# What the app puts in each variable:
+#   ?agent         the new agent
+#   ?relation      agent-db:<uuid>, made by the app
+#   ?relationType  a type from the orl code list, e.g. orl:ownerOf. A unit's
+#                  "Hører under" is a relation of type orl:subOrganizationOf.
+#   ?relationTo    the existing agent the relation goes to
+#   ?description   text tagged @da
+#
+# A relation's period is in insert_periods.rq, sent in the same request.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX orl:     <https://data.gov.dk/concept/core/orgrelation/>
+PREFIX ovx:     <https://data.gov.dk/model/core/orgextension/>
+
+INSERT {
+  ?agent ovx:hasRelation ?relation .
+
+  ?relation a ovx:Relation ;
+            orl:organizationalRelationType ?relationType ;
+            ovx:relationTo ?relationTo ;
+            dcterms:description ?description .
+}
+WHERE {
+  VALUES (?agent ?relation ?relationType ?relationTo ?description) {
+    $values
+  }
+}

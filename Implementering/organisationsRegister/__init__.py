@@ -24,10 +24,10 @@ def create_app(config: Config | None = None) -> Flask:
 
     import designsystem
 
-    from .views import main, organisations
+    from .views import agents, main
 
     app.register_blueprint(designsystem.bp)
     app.register_blueprint(main.bp)
-    app.register_blueprint(organisations.bp)
+    app.register_blueprint(agents.bp)
 
     return app

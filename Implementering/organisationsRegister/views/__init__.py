@@ -9,7 +9,7 @@ from __future__ import annotations
 from flask import current_app
 
 from ..config import Config
-from ..repository import OrganisationRepository
+from ..repository import AgentRepository
 
 
 def current_config() -> Config:
@@ -17,6 +17,6 @@ def current_config() -> Config:
     return current_app.config["ORGREGISTER"]
 
 
-def current_repository() -> OrganisationRepository:
+def current_repository() -> AgentRepository:
     """A repository bound to the active app's configuration."""
-    return OrganisationRepository(current_config())
+    return AgentRepository(current_config())

@@ -1,0 +1,70 @@
+{% from "designsystem/_back.html" import back_link %}
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agenter</title>
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='organisationer.css') }}">
+</head>
+<body class="has-footer">
+  <main class="container">
+    {{ back_link(url_for('main.index')) }}
+    <h1>Agenter</h1>
+
+    {% if error %}
+      <div class="alert alert-error" role="alert">
+        <div class="alert-body"><p class="alert-text">{{ error }}</p></div>
+      </div>
+    {% else %}
+      {# A plain GET form: the chosen type ends up in the URL (?type=...) #}
+      <form method="get" class="agent-filter">
+        <div class="form-group">
+          <label class="form-label" for="type">Type</label>
+          <select class="form-select" id="type" name="type">
+            <option value="">Alle typer</option>
+            {% for agent_type in agent_types %}
+              <option value="{{ agent_type.key }}" {{ 'selected' if selected and selected.key == agent_type.key }}>{{ agent_type.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <button type="submit" class="button button-secondary">Vis</button>
+      </form>
+
+      <p>{{ rows | length }} agent{{ "er" if rows | length != 1 }}.</p>
+
+      {% if rows %}
+        <table class="table agents-table">
+          <thead>
+            <tr>
+              <th scope="col">Navn</th>
+              <th scope="col">Type</th>
+              <th scope="col">URI</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              <tr>
+                <td>
+                  {% if row.agent_type %}
+                    <a href="{{ url_for('agents.rediger', iri=row.agent.iri) }}">{{ row.agent.title }}</a>
+                  {% else %}
+                    {{ row.agent.title }}
+                  {% endif %}
+                </td>
+                <td>{{ row.agent_type.title if row.agent_type else row.agent.type }}</td>
+                <td><code>{{ row.agent.iri }}</code></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      {% else %}
+        <p>Der er ingen agenter{% if selected %} af typen {{ selected.name }}{% endif %} i registret endnu.</p>
+      {% endif %}
+    {% endif %}
+  </main>
+  {% include "designsystem/_footer.html" %}
+</body>
+</html>

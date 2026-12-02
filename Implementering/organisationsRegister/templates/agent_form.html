@@ -1,0 +1,86 @@
+{% from "designsystem/_back.html" import back_link %}
+{% from "designsystem/_toast.html" import toast_container, toast %}
+{% from "_sections.html" import label_section, names_section, person_names_section,
+                               description_section, period_section, parent_section,
+                               part_of_section, relations_section, members_section %}
+{# One form for creating (mode "create") and editing (mode "edit") an agent.
+   Only the heading, the button, the back link and the toasts differ; the
+   sections are the same. #}
+{% set editing = mode == "edit" %}
+{% set heading = ("Rediger " if editing else "Opret ") ~ agent_type.name %}
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ heading }}</title>
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='organisationer.css') }}">
+</head>
+<body>
+  <main class="container">
+    {% call toast_container() %}
+      {% if error %}
+        {{ toast("error", "Der opstod en fejl", error) }}
+      {% endif %}
+      {% if created %}
+        {% call toast("success", agent_type.title ~ " oprettet") %}
+          {{ created.title }} er oprettet som <code>{{ created.iri }}</code>.
+        {% endcall %}
+      {% endif %}
+      {% if saved %}
+        {{ toast("success", "Ændringer gemt", form.title ~ " er gemt.") }}
+      {% endif %}
+    {% endcall %}
+
+    {{ back_link(url_for('agents.list_agents') if editing else url_for('agents.pick_type')) }}
+    <h1>{{ heading }}</h1>
+    {% if editing %}
+      <p>{{ form.title }} &middot; <code>{{ agent_iri }}</code></p>
+    {% endif %}
+
+    {# novalidate: errors are shown with the design system's field errors by the
+       server, not by the browser's own popups. No action: the form posts to
+       its own URL, which for editing includes ?iri=... #}
+    <form method="post" id="agent-form" novalidate>
+      {# The sections come from agent_types.py: each is shown only if the type
+         has it. Names on the left, description and period on the right, and
+         the links to other agents below. #}
+      <div class="form-columns">
+        <div class="form-column">
+          {{ label_section(form, errors, f) }}
+          {% if agent_type.has("names") %}{{ names_section(form, errors, f, agent_type) }}{% endif %}
+          {% if agent_type.has("person_names") %}{{ person_names_section(form, errors, f) }}{% endif %}
+        </div>
+
+        <div class="form-column">
+          {% if agent_type.has("description") %}{{ description_section(form, errors, f) }}{% endif %}
+          {% if agent_type.has("period") %}{{ period_section(form.period, errors, f.AGENT_PERIOD) }}{% endif %}
+        </div>
+      </div>
+
+      {% if agent_type.has("parent") %}{{ parent_section(form, errors, f, options.parents, editing, sub_organizations) }}{% endif %}
+      {% if agent_type.has("part_of") %}{{ part_of_section(form, errors, f, options) }}{% endif %}
+      {% if agent_type.has("relations") %}{{ relations_section(form, errors, f, options, agent_type) }}{% endif %}
+      {% if agent_type.has("members") %}{{ members_section(form, errors, f, options) }}{% endif %}
+
+      <button type="submit" class="button button-primary">
+        {{ "Gem ændringer" if editing else "Opret " ~ agent_type.name }}
+      </button>
+    </form>
+  </main>
+  <script src="{{ url_for('designsystem.static', filename='dkfds/js/dkfds.js') }}"></script>
+  <script src="{{ url_for('designsystem.static', filename='toast.js') }}"></script>
+  <script src="{{ url_for('static', filename='repeat.js') }}"></script>
+  <script>
+    (function () {
+      var message = document.querySelector("#agent-form .form-error-message");
+      if (message) {
+        var input = document.getElementById(message.id.replace(/-error$/, ""));
+        if (input) { input.focus(); }
+      }
+    })();
+  </script>
+</body>
+</html>

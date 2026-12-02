@@ -1,0 +1,27 @@
+# Every agent of one of the classes in the VALUES list, with the names to show
+# it by. The Python code picks the first of labelDa, labelEn, labelAny and
+# label. The placeholder is a space-separated list of IRIs in <...> form.
+# Fuseki does no inference, so subclasses must be listed explicitly.
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+SELECT ?agent ?type
+       (SAMPLE(?prefDa) AS ?labelDa)
+       (SAMPLE(?prefEn) AS ?labelEn)
+       (SAMPLE(?prefAny) AS ?labelAny)
+       (SAMPLE(?plain) AS ?label)
+WHERE {
+  VALUES ?type { $types }
+  ?agent a ?type .
+  OPTIONAL {
+    ?agent skos:prefLabel ?prefDa .
+    FILTER (langMatches(lang(?prefDa), "da"))
+  }
+  OPTIONAL {
+    ?agent skos:prefLabel ?prefEn .
+    FILTER (langMatches(lang(?prefEn), "en"))
+  }
+  OPTIONAL { ?agent skos:prefLabel ?prefAny }
+  OPTIONAL { ?agent rdfs:label ?plain }
+}
+GROUP BY ?agent ?type

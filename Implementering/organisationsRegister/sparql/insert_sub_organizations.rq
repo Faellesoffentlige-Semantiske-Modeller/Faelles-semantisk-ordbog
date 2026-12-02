@@ -1,0 +1,21 @@
+# The organisation hierarchy (org:subOrganizationOf), one row in VALUES per
+# link between two organisations.
+#
+# Both "Underorganisation til" and "Har underorganisation" in the form end up
+# here: only the direction child -> parent is ever stored, never
+# org:hasSubOrganization. For "Har underorganisation" the triple is stored on
+# the other organisation.
+#
+# What the app puts in each variable:
+#   ?child   the organisation that is under ?parent
+#   ?parent  the organisation above it
+PREFIX org: <http://www.w3.org/ns/org#>
+
+INSERT {
+  ?child org:subOrganizationOf ?parent .
+}
+WHERE {
+  VALUES (?child ?parent) {
+    $values
+  }
+}

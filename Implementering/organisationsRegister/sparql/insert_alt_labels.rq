@@ -1,0 +1,15 @@
+# An agent's alternative terms (skos:altLabel), one row in VALUES per term.
+#
+# What the app puts in each variable:
+#   ?agent     the agent
+#   ?altLabel  text, no language tag unless one was chosen
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+
+INSERT {
+  ?agent skos:altLabel ?altLabel .
+}
+WHERE {
+  VALUES (?agent ?altLabel) {
+    $values
+  }
+}

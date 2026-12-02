@@ -1,0 +1,18 @@
+# A new agent's members (org:hasMember), one row in VALUES per member.
+#
+# Used by organisations and groups. Stored in one direction only: the member
+# gets no org:memberOf back.
+#
+# What the app puts in each variable:
+#   ?agent   the new agent
+#   ?member  an existing agent of any type
+PREFIX org: <http://www.w3.org/ns/org#>
+
+INSERT {
+  ?agent org:hasMember ?member .
+}
+WHERE {
+  VALUES (?agent ?member) {
+    $values
+  }
+}

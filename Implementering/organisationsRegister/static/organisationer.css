@@ -20,3 +20,34 @@
 @media (max-width: 800px) {
   .form-columns { grid-template-columns: 1fr; gap: 0; }
 }
+
+/* Repeatable sections (static/repeat.js): a line between rows, "Fjern"
+   styled as a link. .button sets display, which would override [hidden]. */
+.repeat [hidden] { display: none !important; }
+
+.repeat-row + .repeat-row {
+  border-top: 1px solid #bfbfbf;
+  padding-top: 1.5rem;
+  margin-top: 1rem;
+}
+
+.repeat-remove {
+  color: #004D99;
+  text-decoration: underline;
+  margin-top: 0.5rem;
+}
+
+.repeat-add { margin-top: 1rem; }
+
+/* Agenter: the type filter on one line with its button */
+.agent-filter {
+  display: flex;
+  align-items: flex-end;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.agent-filter .form-group { margin-bottom: 0; }
+
+/* long IRIs wrap instead of widening the table */
+.agents-table code { word-break: break-all; }

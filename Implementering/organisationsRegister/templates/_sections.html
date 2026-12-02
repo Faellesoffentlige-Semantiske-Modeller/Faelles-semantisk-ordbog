@@ -1,0 +1,387 @@
+{# The sections of the agent form (create and edit), one macro per section in
+   agent_types.py. Every macro gets the form values, the errors (input name ->
+   message) and the forms module as f, whose constants are the input names. #}
+{% from "designsystem/_form_error.html" import form_error_message %}
+
+{# aria-describedby for an input: its hint (if any) and its error (if any) #}
+{% macro describedby(name, errors, hint_id="") -%}
+  {%- set ids = [] -%}
+  {%- if hint_id %}{% set _ = ids.append(hint_id) %}{% endif -%}
+  {%- if errors.get(name) %}{% set _ = ids.append(name ~ "-error") %}{% endif -%}
+  {%- if ids %} aria-describedby="{{ ids | join(' ') }}"{% endif -%}
+  {%- if errors.get(name) %} aria-invalid="true"{% endif -%}
+{%- endmacro %}
+
+{% macro error_for(name, errors) -%}
+  {%- if errors.get(name) %}{{ form_error_message(name, errors.get(name)) }}{% endif -%}
+{%- endmacro %}
+
+{# The "Fjern" button of one row in a repeatable section (see repeat below) #}
+{% macro remove_button(item_label) -%}
+<button type="button" class="button repeat-remove" data-remove-row hidden>
+  Fjern<span class="sr-only"> {{ item_label }}</span>
+</button>
+{%- endmacro %}
+
+{# A repeatable section: its rows, a blank row in a <template>, and the
+   "+ Tilføj" and "Fjern" buttons. Used as
+     {% call(row, i) repeat(rows, blank, f, "Tilføj ...", "...") %}...{% endcall %}
+   where the call block renders one row's inputs. i is the row number, or
+   f.NEW_ROW in the blank row; the script static/repeat.js copies the blank row
+   and puts the next free number in its place. Without the script the buttons
+   stay hidden and the section shows the rows rendered here.
+   item_label names one row for screen readers: "Fjern <item_label>". #}
+{% macro repeat(rows, blank, f, add_label, item_label) %}
+<div class="repeat" data-repeat data-new-row="{{ f.NEW_ROW }}">
+  <div data-rows>
+    {% for row in rows %}
+      <div class="repeat-row" data-row>
+        {{ caller(row, loop.index0) }}
+        {{ remove_button(item_label) }}
+      </div>
+    {% endfor %}
+  </div>
+  <template>
+    <div class="repeat-row" data-row>
+      {{ caller(blank, f.NEW_ROW) }}
+      {{ remove_button(item_label) }}
+    </div>
+  </template>
+  <button type="button" class="button button-secondary repeat-add" data-add-row
+          data-next-row="{{ rows | length }}" hidden>+ {{ add_label }}</button>
+</div>
+{% endmacro %}
+
+{# rdfs:label: every agent type has it #}
+{% macro label_section(form, errors, f) %}
+<div class="form-group{% if errors.get(f.LABEL) %} form-error{% endif %}">
+  <label class="form-label" for="{{ f.LABEL }}">Betegnelse</label>
+  <span class="form-hint" id="{{ f.LABEL }}-hint">
+    Påkrævet. Navnet som almindelig tekst uden sprogmærkning (<code>rdfs:label</code>).
+  </span>
+  {{ error_for(f.LABEL, errors) }}
+  <input type="text" class="form-input" id="{{ f.LABEL }}" name="{{ f.LABEL }}"
+         required value="{{ form.label }}"{{ describedby(f.LABEL, errors, f.LABEL ~ "-hint") }}>
+</div>
+{% endmacro %}
+
+{# NAMES: skos:prefLabel (da, en) and any number of skos:altLabel #}
+{% macro names_section(form, errors, f, agent_type) %}
+<fieldset>
+  <legend class="h3">Foretrukken term</legend>
+  <p class="form-hint">
+    Den foretrukne term (<code>skos:prefLabel</code>).
+    {% if agent_type.pref_label_required %}Dansk er påkrævet, engelsk er valgfrit.{% else %}Valgfri.{% endif %}
+  </p>
+
+  <div class="form-group{% if errors.get(f.PREF_LABEL_DA) %} form-error{% endif %}">
+    <label class="form-label" for="{{ f.PREF_LABEL_DA }}">Dansk</label>
+    {{ error_for(f.PREF_LABEL_DA, errors) }}
+    <input type="text" class="form-input" id="{{ f.PREF_LABEL_DA }}" name="{{ f.PREF_LABEL_DA }}"
+           lang="da" value="{{ form.pref_label_da }}"
+           {% if agent_type.pref_label_required %}required{% endif %}{{ describedby(f.PREF_LABEL_DA, errors) }}>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ f.PREF_LABEL_EN }}">Engelsk</label>
+    <input type="text" class="form-input" id="{{ f.PREF_LABEL_EN }}" name="{{ f.PREF_LABEL_EN }}"
+           lang="en" value="{{ form.pref_label_en }}">
+  </div>
+</fieldset>
+
+<fieldset>
+  <legend class="h3">Alternative termer</legend>
+  <p class="form-hint" id="{{ f.ALT_LABEL }}-hint">
+    Valgfri alternative termer (<code>skos:altLabel</code>), fx en forkortelse.
+    Som standard gemmes de uden sprog.
+  </p>
+
+  {% call(alt_label, i) repeat(form.alt_label_rows, f.BLANK_FORM.alt_label_rows[0], f,
+                               "Tilføj alternativ term", "alternativ term") %}
+    {% set text_field = f.row_field(f.ALT_LABEL, i) %}
+    {% set lang_field = f.row_field(f.ALT_LABEL, i, f.ALT_LABEL_LANG) %}
+    <div class="form-group">
+      <label class="form-label" for="{{ text_field }}">Alternativ term</label>
+      <input type="text" class="form-input" id="{{ text_field }}" name="{{ text_field }}"
+             value="{{ alt_label.text }}" aria-describedby="{{ f.ALT_LABEL }}-hint">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="{{ lang_field }}">Sprog</label>
+      <select class="form-select" id="{{ lang_field }}" name="{{ lang_field }}">
+        {% for lang, name in f.ALT_LABEL_LANGUAGES.items() %}
+          <option value="{{ lang }}" {{ 'selected' if alt_label.lang == lang }}>{{ name }}</option>
+        {% endfor %}
+        {# a stored term in another language keeps its language tag #}
+        {% if alt_label.lang not in f.ALT_LABEL_LANGUAGES %}
+          <option value="{{ alt_label.lang }}" selected>{{ alt_label.lang }}</option>
+        {% endif %}
+      </select>
+    </div>
+  {% endcall %}
+</fieldset>
+{% endmacro %}
+
+{# DESCRIPTION: dcterms:description (da, en) #}
+{% macro description_section(form, errors, f) %}
+<fieldset>
+  <legend class="h3">Beskrivelse</legend>
+  <p class="form-hint">Valgfri beskrivelse (<code>dcterms:description</code>).</p>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ f.DESCRIPTION_DA }}">Dansk</label>
+    <textarea class="form-input" id="{{ f.DESCRIPTION_DA }}" name="{{ f.DESCRIPTION_DA }}"
+              rows="3" lang="da">{{ form.description_da }}</textarea>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ f.DESCRIPTION_EN }}">Engelsk</label>
+    <textarea class="form-input" id="{{ f.DESCRIPTION_EN }}" name="{{ f.DESCRIPTION_EN }}"
+              rows="3" lang="en">{{ form.description_en }}</textarea>
+  </div>
+</fieldset>
+{% endmacro %}
+
+{# PERIOD: ovx:periodOfExistence -> dcterms:PeriodOfTime. The inputs are text,
+   not type="date", because a year or a year and month is also allowed.
+   fields holds the input names (forms.PeriodFields), so the same macro serves
+   the agent's period and each relation's. #}
+{% macro period_section(period, errors, fields, legend="Eksistensperiode", legend_class="h3") %}
+<fieldset>
+  <legend class="{{ legend_class }}">{{ legend }}</legend>
+  <p class="form-hint" id="{{ fields.hint }}">
+    Valgfri (<code>ovx:periodOfExistence</code>). Angiv datoer som ÅÅÅÅ,
+    ÅÅÅÅ-MM eller ÅÅÅÅ-MM-DD, så præcist som de kendes.
+  </p>
+
+  <div class="form-group{% if errors.get(fields.start) %} form-error{% endif %}">
+    <label class="form-label" for="{{ fields.start }}">Startdato</label>
+    {{ error_for(fields.start, errors) }}
+    <input type="text" class="form-input" id="{{ fields.start }}" name="{{ fields.start }}"
+           inputmode="numeric" placeholder="ÅÅÅÅ-MM-DD" value="{{ period.start }}"{{ describedby(fields.start, errors, fields.hint) }}>
+  </div>
+
+  <div class="form-group{% if errors.get(fields.end) %} form-error{% endif %}">
+    <label class="form-label" for="{{ fields.end }}">Slutdato</label>
+    {{ error_for(fields.end, errors) }}
+    <input type="text" class="form-input" id="{{ fields.end }}" name="{{ fields.end }}"
+           inputmode="numeric" placeholder="ÅÅÅÅ-MM-DD" value="{{ period.end }}"{{ describedby(fields.end, errors, fields.hint) }}>
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ fields.description }}">Beskrivelse af perioden</label>
+    <textarea class="form-input" id="{{ fields.description }}" name="{{ fields.description }}"
+              rows="2" lang="da">{{ period.description }}</textarea>
+  </div>
+</fieldset>
+{% endmacro %}
+
+{# One dropdown of existing agents; empty_label is the "" choice. #}
+{% macro agent_select(name, options, selected, errors, hint_id="", empty_label="Ingen") %}
+<select class="form-select" id="{{ name }}" name="{{ name }}"{{ describedby(name, errors, hint_id) }}>
+  <option value="">{{ empty_label }}</option>
+  {% for option in options %}
+    <option value="{{ option.iri }}" {{ 'selected' if selected == option.iri }}>{{ option.title }}</option>
+  {% endfor %}
+</select>
+{% endmacro %}
+
+{# A repeatable section of one agent dropdown per row (name-0, name-1, ...).
+   The section's hint has the id name ~ "-hint". #}
+{% macro agent_rows(name, rows, options, errors, f, label, add_label, item_label) %}
+  {% call(selected, i) repeat(rows, "", f, add_label, item_label) %}
+    {% set field = f.row_field(name, i) %}
+    <div class="form-group{% if errors.get(field) %} form-error{% endif %}">
+      <label class="form-label" for="{{ field }}">{{ label }}</label>
+      {{ error_for(field, errors) }}
+      {{ agent_select(field, options, selected, errors, name ~ "-hint") }}
+    </div>
+  {% endcall %}
+{% endmacro %}
+
+{# PARENT: both lists are stored as child org:subOrganizationOf parent.
+   When editing, "Har underorganisation" is a read-only list (sub_organizations):
+   those triples are stored on the other organisations, so they are changed by
+   editing those. #}
+{% macro parent_section(form, errors, f, options, editing=False, sub_organizations=[]) %}
+<fieldset>
+  <legend class="h3">Placering i organisationshierarkiet</legend>
+  <p class="form-hint">
+    Valgfrit. Gemmes som <code>org:subOrganizationOf</code> fra den
+    underordnede til den overordnede organisation.
+  </p>
+
+  <fieldset>
+    <legend class="h4">Underorganisation til</legend>
+    <p class="form-hint" id="{{ f.SUB_ORGANIZATION_OF }}-hint">
+      De eksisterende organisationer, som denne organisation hører under.
+    </p>
+    {{ agent_rows(f.SUB_ORGANIZATION_OF, form.sub_organization_of_rows, options, errors, f,
+                  "Organisation", "Tilføj overordnet organisation", "overordnet organisation") }}
+  </fieldset>
+
+  <fieldset>
+    <legend class="h4">Har underorganisation</legend>
+    {% if editing %}
+      <p class="form-hint">
+        Kan ikke ændres her. Det gemmes på den anden organisation, så ret
+        "Underorganisation til" på den.
+      </p>
+      {% if sub_organizations %}
+        <ul class="nobullet-list">
+          {% for child in sub_organizations %}
+            <li><a href="{{ url_for('agents.rediger', iri=child.iri) }}">{{ child.title }}</a></li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p>Ingen.</p>
+      {% endif %}
+    {% else %}
+      <p class="form-hint" id="{{ f.HAS_SUB_ORGANIZATION }}-hint">
+        Eksisterende organisationer, som hører under denne organisation. Det
+        gemmes som en egenskab på hver af de valgte organisationer.
+      </p>
+      {{ agent_rows(f.HAS_SUB_ORGANIZATION, form.has_sub_organization_rows, options, errors, f,
+                    "Organisation", "Tilføj underorganisation", "underorganisation") }}
+    {% endif %}
+  </fieldset>
+</fieldset>
+{% endmacro %}
+
+{# RELATIONS: one ovx:Relation per row, from this agent to an existing one.
+   options is models.FormOptions. Rows are numbered (relation-0-...). #}
+{% macro relations_section(form, errors, f, options, agent_type) %}
+<fieldset>
+  <legend class="h3">Relationer</legend>
+  <p class="form-hint">
+    Valgfrit. En relation (<code>ovx:Relation</code>) fra denne agent til en
+    anden agent i registret, fx ejerskab eller leverandørforhold. Den gemmes
+    kun i én retning.
+    {% if agent_type.has("parent") %}Underorganisation angives ikke her, men under
+    "Placering i organisationshierarkiet".{% endif %}
+    {% if agent_type.has("part_of") %}Hvad enheden hører under, angives ikke her, men
+    under "Hører under".{% endif %}
+  </p>
+
+  {% call(relation, i) repeat(form.relation_rows, f.BLANK_FORM.relation_rows[0], f,
+                              "Tilføj relation", "relation") %}
+    {% set type_field = f.relation_field(i, f.RELATION_TYPE) %}
+    {% set target_field = f.relation_field(i, f.RELATION_TARGET) %}
+    {% set description_field = f.relation_field(i, f.RELATION_DESCRIPTION) %}
+    {# edit only: the stored relation keeps its IRI when saved again #}
+    {% if relation.iri %}
+      <input type="hidden" name="{{ f.relation_field(i, f.ROW_IRI) }}" value="{{ relation.iri }}">
+    {% endif %}
+    <div class="form-columns">
+      <div class="form-column">
+        <div class="form-group{% if errors.get(type_field) %} form-error{% endif %}">
+          <label class="form-label" for="{{ type_field }}">Relationstype</label>
+          <span class="form-hint" id="{{ type_field }}-hint">
+            Fra kodelisten (<code>orl:organizationalRelationType</code>). Hold musen
+            over en type for at se dens definition.
+          </span>
+          {{ error_for(type_field, errors) }}
+          <select class="form-select" id="{{ type_field }}" name="{{ type_field }}"{{ describedby(type_field, errors, type_field ~ "-hint") }}>
+            <option value="">Ingen relation</option>
+            {% for option in options.relation_types %}
+              <option value="{{ option.iri }}" title="{{ option.definition }}"
+                      {{ 'selected' if relation.type == option.iri }}>{{ option.title }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="form-group{% if errors.get(target_field) %} form-error{% endif %}">
+          <label class="form-label" for="{{ target_field }}">Relation til</label>
+          <span class="form-hint" id="{{ target_field }}-hint">
+            Den agent, relationen går til (<code>ovx:relationTo</code>).
+          </span>
+          {{ error_for(target_field, errors) }}
+          {{ agent_select(target_field, options.agents, relation.target, errors,
+                          target_field ~ "-hint", empty_label="Vælg agent") }}
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="{{ description_field }}">Beskrivelse af relationen</label>
+          <textarea class="form-input" id="{{ description_field }}" name="{{ description_field }}"
+                    rows="2" lang="da">{{ relation.description }}</textarea>
+        </div>
+      </div>
+
+      <div class="form-column">
+        {{ period_section(relation.period, errors, f.relation_period_fields(i),
+                          legend="Periode for relationen", legend_class="h4") }}
+      </div>
+    </div>
+  {% endcall %}
+</fieldset>
+{% endmacro %}
+
+{# PERSON_NAMES: foaf:givenName, foaf:familyName, foaf:name, plain text #}
+{% macro person_names_section(form, errors, f) %}
+<fieldset>
+  <legend class="h3">Navn</legend>
+  <p class="form-hint">Valgfrit. Personens navn, uden sprogmærkning.</p>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ f.GIVEN_NAME }}">Fornavn</label>
+    <span class="form-hint" id="{{ f.GIVEN_NAME }}-hint">(<code>foaf:givenName</code>)</span>
+    <input type="text" class="form-input" id="{{ f.GIVEN_NAME }}" name="{{ f.GIVEN_NAME }}"
+           autocomplete="off" value="{{ form.given_name }}" aria-describedby="{{ f.GIVEN_NAME }}-hint">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ f.FAMILY_NAME }}">Efternavn</label>
+    <span class="form-hint" id="{{ f.FAMILY_NAME }}-hint">(<code>foaf:familyName</code>)</span>
+    <input type="text" class="form-input" id="{{ f.FAMILY_NAME }}" name="{{ f.FAMILY_NAME }}"
+           autocomplete="off" value="{{ form.family_name }}" aria-describedby="{{ f.FAMILY_NAME }}-hint">
+  </div>
+
+  <div class="form-group">
+    <label class="form-label" for="{{ f.NAME }}">Fulde navn</label>
+    <span class="form-hint" id="{{ f.NAME }}-hint">
+      Hele navnet, som det skrives (<code>foaf:name</code>).
+    </span>
+    <input type="text" class="form-input" id="{{ f.NAME }}" name="{{ f.NAME }}"
+           autocomplete="off" value="{{ form.name }}" aria-describedby="{{ f.NAME }}-hint">
+  </div>
+</fieldset>
+{% endmacro %}
+
+{# PART_OF: "Hører under", each row stored as an ovx:Relation of type
+   orl:subOrganizationOf (part_of-0, hidden part_of-0-iri when editing) #}
+{% macro part_of_section(form, errors, f, options) %}
+<fieldset>
+  <legend class="h3">Hører under</legend>
+  <p class="form-hint" id="{{ f.PART_OF_FIELD }}-hint">
+    Valgfrit. De organisationer eller enheder, som denne enhed er en del af.
+    Hver gemmes som en relation (<code>ovx:Relation</code>) af typen
+    <code>orl:subOrganizationOf</code>.
+  </p>
+  {% call(row, i) repeat(form.part_of_rows, f.BLANK_FORM.part_of_rows[0], f,
+                         "Tilføj organisation eller enhed", "organisation eller enhed") %}
+    {% set field = f.row_field(f.PART_OF_FIELD, i) %}
+    {# edit only: the stored relation keeps its IRI when saved again #}
+    {% if row.iri %}
+      <input type="hidden" name="{{ f.row_field(f.PART_OF_FIELD, i, f.ROW_IRI) }}" value="{{ row.iri }}">
+    {% endif %}
+    <div class="form-group{% if errors.get(field) %} form-error{% endif %}">
+      <label class="form-label" for="{{ field }}">Organisation eller enhed</label>
+      {{ error_for(field, errors) }}
+      {{ agent_select(field, options.part_of, row.target, errors, f.PART_OF_FIELD ~ "-hint") }}
+    </div>
+  {% endcall %}
+</fieldset>
+{% endmacro %}
+
+{# MEMBERS: org:hasMember, one dropdown per row (member-0, member-1, ...) #}
+{% macro members_section(form, errors, f, options) %}
+<fieldset>
+  <legend class="h3">Medlemmer</legend>
+  <p class="form-hint" id="{{ f.MEMBER }}-hint">
+    Valgfrit. Agenter i registret, der er medlem af denne agent
+    (<code>org:hasMember</code>). Det gemmes kun i én retning.
+  </p>
+  {{ agent_rows(f.MEMBER, form.member_rows, options.agents, errors, f,
+                "Har medlem", "Tilføj medlem", "medlem") }}
+</fieldset>
+{% endmacro %}

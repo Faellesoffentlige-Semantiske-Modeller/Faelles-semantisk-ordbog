@@ -1,0 +1,56 @@
+# Saving an edited agent, part 1: remove what the form owns, so the
+# insert_*.rq templates can write the new version. The app sends this and the
+# inserts in one request, so an edit is saved completely or not at all.
+#
+# Removed:
+#   - the agent's properties that the form edits, listed in VALUES below.
+#     rdf:type stays (the type cannot be changed), and so does any property
+#     the form does not know about, e.g. one added by another tool.
+#   - the agent's period node, its relations and their period nodes,
+#     completely. Relations that are still in the form are inserted again
+#     with the same IRI.
+# Not removed: "X org:subOrganizationOf <the agent>" stored on other agents.
+#
+# A triple in DELETE whose variable is unbound in a branch is skipped, the
+# same rule as UNDEF in the insert templates.
+#
+# The app fills in the agent's IRI. It is always an agent from the register's
+# own list, never text typed by a user.
+PREFIX dcterms: <http://purl.org/dc/terms/>
+PREFIX foaf:    <http://xmlns.com/foaf/0.1/>
+PREFIX org:     <http://www.w3.org/ns/org#>
+PREFIX ovx:     <https://data.gov.dk/model/core/orgextension/>
+PREFIX rdfs:    <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos:    <http://www.w3.org/2004/02/skos/core#>
+
+DELETE {
+  $agent ?p ?o .
+  ?node ?nodeP ?nodeO .
+}
+WHERE {
+  {
+    VALUES ?p {
+      rdfs:label skos:prefLabel skos:altLabel
+      foaf:givenName foaf:familyName foaf:name
+      dcterms:description
+      org:subOrganizationOf org:hasMember
+      ovx:periodOfExistence ovx:hasRelation
+    }
+    $agent ?p ?o .
+  }
+  UNION
+  {
+    $agent ovx:periodOfExistence ?node .
+    ?node ?nodeP ?nodeO .
+  }
+  UNION
+  {
+    $agent ovx:hasRelation ?node .
+    ?node ?nodeP ?nodeO .
+  }
+  UNION
+  {
+    $agent ovx:hasRelation/ovx:periodOfExistence ?node .
+    ?node ?nodeP ?nodeO .
+  }
+}
