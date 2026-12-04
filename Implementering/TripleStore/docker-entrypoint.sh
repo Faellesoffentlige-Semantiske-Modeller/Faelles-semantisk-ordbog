@@ -29,22 +29,4 @@ else
   cp "$FUSEKI_HOME/shiro.ini" "$FUSEKI_BASE/shiro.ini"
 fi
 
-exec "$@" &
-
-echo "Waiting for Fuseki to finish starting up..."
-until curl --output /dev/null --silent --head --fail http://localhost:3030; do
-  sleep 1s
-done
-
-# Create datasets from FUSEKI_DATASET_* environment variables
-while read env_var
-do
-    dataset=$(echo "$env_var" | sed 's/^[^=]*=//')
-    echo "Creating dataset $dataset"
-    curl -s 'http://localhost:3030/$/datasets' \
-         -u "admin:${ADMIN_PASSWORD}" \
-         -H 'Content-Type: application/x-www-form-urlencoded; charset=UTF-8' \
-         --data "dbName=${dataset}&dbType=${TDB_VERSION:-tdb2}"
-done < <(printenv | grep "^FUSEKI_DATASET_")
-
-wait
+exec "$@"
