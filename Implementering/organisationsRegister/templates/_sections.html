@@ -231,7 +231,7 @@
       {% if sub_organizations %}
         <ul class="nobullet-list">
           {% for child in sub_organizations %}
-            <li><a href="{{ url_for('agents.rediger', iri=child.iri) }}">{{ child.title }}</a></li>
+            <li><a href="{{ url_for('agents.vis', iri=child.iri) }}">{{ child.title }}</a></li>
           {% endfor %}
         </ul>
       {% else %}

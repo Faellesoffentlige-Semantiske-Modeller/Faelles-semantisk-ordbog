@@ -1,0 +1,177 @@
+{% from "designsystem/_back.html" import back_link %}
+{% from "designsystem/_toast.html" import toast_container, toast %}
+
+{# A link to another agent's page, by its name; the bare IRI if the agent is
+   not in the register's list #}
+{% macro agent_link(iri, titles) -%}
+  {%- if iri in titles -%}
+    <a href="{{ url_for('agents.vis', iri=iri) }}">{{ titles[iri] }}</a>
+  {%- else -%}
+    <code>{{ iri }}</code>
+  {%- endif -%}
+{%- endmacro %}
+
+{# Several agents, one per line #}
+{% macro agent_list(iris, titles) %}
+<ul class="nobullet-list">
+  {% for iri in iris %}<li>{{ agent_link(iri, titles) }}</li>{% endfor %}
+</ul>
+{% endmacro %}
+
+{# A period as one text: "2011 – 2015", "Fra 2011" or "Til 2015", with its
+   description on the next line #}
+{% macro period_text(period) -%}
+  {%- if period.start and period.end %}{{ period.start }} – {{ period.end }}
+  {%- elif period.start %}Fra {{ period.start }}
+  {%- elif period.end %}Til {{ period.end }}{% endif -%}
+  {%- if period.description -%}
+    {%- if period.start or period.end %}<br>{% endif -%}
+    <span lang="da">{{ period.description }}</span>
+  {%- endif -%}
+{%- endmacro %}
+
+{# One row of a facts table: the heading, and the call block as the value #}
+{% macro fact(heading) %}
+<tr>
+  <th scope="row">{{ heading }}</th>
+  <td>{{ caller() }}</td>
+</tr>
+{% endmacro %}
+<!doctype html>
+<html lang="da">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ form.title }}</title>
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='dkfds/css/dkfds.css') }}">
+  <link rel="stylesheet" href="{{ url_for('designsystem.static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='organisationer.css') }}">
+</head>
+<body class="has-footer">
+  <main class="container">
+    {% call toast_container() %}
+      {% if saved %}
+        {{ toast("success", "Ændringer gemt", form.title ~ " er gemt.") }}
+      {% endif %}
+    {% endcall %}
+
+    {{ back_link(url_for('agents.list_agents')) }}
+    <h1>{{ form.title }}</h1>
+    <p>{{ agent_type.title }} &middot; <code>{{ agent_iri }}</code></p>
+    <p>
+      <a class="button button-primary" href="{{ url_for('agents.rediger', iri=agent_iri) }}">Rediger</a>
+    </p>
+
+    <h2>Navne</h2>
+    <table class="table facts-table">
+      <tbody>
+        {% if form.label %}{% call fact("Betegnelse") %}{{ form.label }}{% endcall %}{% endif %}
+        {% if form.pref_label_da %}
+          {% call fact("Foretrukken term, dansk") %}<span lang="da">{{ form.pref_label_da }}</span>{% endcall %}
+        {% endif %}
+        {% if form.pref_label_en %}
+          {% call fact("Foretrukken term, engelsk") %}<span lang="en">{{ form.pref_label_en }}</span>{% endcall %}
+        {% endif %}
+        {% if form.alt_labels %}
+          {% call fact("Alternative termer") %}
+            <ul class="nobullet-list">
+              {% for alt_label in form.alt_labels %}
+                <li>
+                  {%- if alt_label.lang %}<span lang="{{ alt_label.lang }}">{{ alt_label.text }}</span> ({{ alt_label.lang }})
+                  {%- else %}{{ alt_label.text }}{% endif -%}
+                </li>
+              {% endfor %}
+            </ul>
+          {% endcall %}
+        {% endif %}
+        {% if form.given_name %}{% call fact("Fornavn") %}{{ form.given_name }}{% endcall %}{% endif %}
+        {% if form.family_name %}{% call fact("Efternavn") %}{{ form.family_name }}{% endcall %}{% endif %}
+        {% if form.name %}{% call fact("Fulde navn") %}{{ form.name }}{% endcall %}{% endif %}
+      </tbody>
+    </table>
+
+    {% if form.description_da or form.description_en %}
+      <h2>Beskrivelse</h2>
+      <table class="table facts-table">
+        <tbody>
+          {% if form.description_da %}
+            {% call fact("Dansk") %}<span lang="da">{{ form.description_da }}</span>{% endcall %}
+          {% endif %}
+          {% if form.description_en %}
+            {% call fact("Engelsk") %}<span lang="en">{{ form.description_en }}</span>{% endcall %}
+          {% endif %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if not form.period.is_empty() %}
+      <h2>Eksistensperiode</h2>
+      <table class="table facts-table">
+        <tbody>
+          {% if form.period.start %}{% call fact("Startdato") %}{{ form.period.start }}{% endcall %}{% endif %}
+          {% if form.period.end %}{% call fact("Slutdato") %}{{ form.period.end }}{% endcall %}{% endif %}
+          {% if form.period.description %}
+            {% call fact("Beskrivelse af perioden") %}<span lang="da">{{ form.period.description }}</span>{% endcall %}
+          {% endif %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if form.sub_organization_of or form.sub_organizations or form.part_of %}
+      <h2>Placering i organisationshierarkiet</h2>
+      <table class="table facts-table">
+        <tbody>
+          {% if form.sub_organization_of %}
+            {% call fact("Underorganisation til") %}{{ agent_list(form.sub_organization_of, titles) }}{% endcall %}
+          {% endif %}
+          {% if form.sub_organizations %}
+            {% call fact("Har underorganisation") %}{{ agent_list(form.sub_organizations, titles) }}{% endcall %}
+          {% endif %}
+          {% if form.part_of %}
+            {% call fact("Hører under") %}{{ agent_list(form.part_of | map(attribute="target"), titles) }}{% endcall %}
+          {% endif %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if form.relations %}
+      <h2>Relationer</h2>
+      <table class="table agent-relations">
+        <thead>
+          <tr>
+            <th scope="col">Relationstype</th>
+            <th scope="col">Relation til</th>
+            <th scope="col">Beskrivelse</th>
+            <th scope="col">Periode</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for relation in form.relations %}
+            <tr>
+              <td>
+                {%- if relation.type in relation_types %}{{ relation_types[relation.type] }}
+                {%- elif relation.type %}<code>{{ relation.type }}</code>{% endif -%}
+              </td>
+              <td>{% if relation.target %}{{ agent_link(relation.target, titles) }}{% endif %}</td>
+              <td lang="da">{{ relation.description }}</td>
+              <td>{{ period_text(relation.period) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% endif %}
+
+    {% if form.members %}
+      <h2>Medlemmer</h2>
+      <table class="table facts-table">
+        <tbody>
+          {% call fact("Har medlem") %}{{ agent_list(form.members, titles) }}{% endcall %}
+        </tbody>
+      </table>
+    {% endif %}
+  </main>
+  {% include "designsystem/_footer.html" %}
+  <script src="{{ url_for('designsystem.static', filename='dkfds/js/dkfds.js') }}"></script>
+  <script src="{{ url_for('designsystem.static', filename='toast.js') }}"></script>
+</body>
+</html>

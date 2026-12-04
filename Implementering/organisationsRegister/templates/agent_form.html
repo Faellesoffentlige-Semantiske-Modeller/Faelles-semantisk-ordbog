@@ -4,8 +4,9 @@
                                description_section, period_section, parent_section,
                                part_of_section, relations_section, members_section %}
 {# One form for creating (mode "create") and editing (mode "edit") an agent.
-   Only the heading, the button, the back link and the toasts differ; the
-   sections are the same. #}
+   Only the heading, the buttons, the back link and the toast differ; the
+   sections are the same. A saved edit goes to the read-only page
+   (agent_view.html), which shows the "Ændringer gemt" toast. #}
 {% set editing = mode == "edit" %}
 {% set heading = ("Rediger " if editing else "Opret ") ~ agent_type.name %}
 <!doctype html>
@@ -26,15 +27,13 @@
       {% endif %}
       {% if created %}
         {% call toast("success", agent_type.title ~ " oprettet") %}
-          {{ created.title }} er oprettet som <code>{{ created.iri }}</code>.
+          <a href="{{ url_for('agents.vis', iri=created.iri) }}">{{ created.title }}</a>
+          er oprettet som <code>{{ created.iri }}</code>.
         {% endcall %}
-      {% endif %}
-      {% if saved %}
-        {{ toast("success", "Ændringer gemt", form.title ~ " er gemt.") }}
       {% endif %}
     {% endcall %}
 
-    {{ back_link(url_for('agents.list_agents') if editing else url_for('agents.pick_type')) }}
+    {{ back_link(url_for('agents.vis', iri=agent_iri) if editing else url_for('agents.pick_type')) }}
     <h1>{{ heading }}</h1>
     {% if editing %}
       <p>{{ form.title }} &middot; <code>{{ agent_iri }}</code></p>
@@ -65,9 +64,14 @@
       {% if agent_type.has("relations") %}{{ relations_section(form, errors, f, options, agent_type) }}{% endif %}
       {% if agent_type.has("members") %}{{ members_section(form, errors, f, options) }}{% endif %}
 
-      <button type="submit" class="button button-primary">
-        {{ "Gem ændringer" if editing else "Opret " ~ agent_type.name }}
-      </button>
+      <div class="form-actions">
+        <button type="submit" class="button button-primary">
+          {{ "Gem ændringer" if editing else "Opret " ~ agent_type.name }}
+        </button>
+        {% if editing %}
+          <a href="{{ url_for('agents.vis', iri=agent_iri) }}">Annuller</a>
+        {% endif %}
+      </div>
     </form>
   </main>
   <script src="{{ url_for('designsystem.static', filename='dkfds/js/dkfds.js') }}"></script>

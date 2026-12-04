@@ -49,7 +49,7 @@
               <tr>
                 <td>
                   {% if row.agent_type %}
-                    <a href="{{ url_for('agents.rediger', iri=row.agent.iri) }}">{{ row.agent.title }}</a>
+                    <a href="{{ url_for('agents.vis', iri=row.agent.iri) }}">{{ row.agent.title }}</a>
                   {% else %}
                     {{ row.agent.title }}
                   {% endif %}

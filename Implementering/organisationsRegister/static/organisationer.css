@@ -50,4 +50,29 @@
 .agent-filter .form-group { margin-bottom: 0; }
 
 /* long IRIs wrap instead of widening the table */
-.agents-table code { word-break: break-all; }
+.agents-table code,
+.facts-table code,
+.agent-relations code { word-break: break-all; }
+
+/* An agent's read-only page: one facts table per section, as on the
+   ordbog's item page */
+.facts-table, .agent-relations { font-size: 1.6rem; }
+
+.facts-table th, .facts-table td,
+.agent-relations th, .agent-relations td { padding: 0.8rem 1.2rem; vertical-align: top; }
+
+.facts-table th {
+  width: 24rem;
+  font-size: 1.6rem;
+  word-break: normal;
+}
+
+.facts-table ul, .agent-relations ul { margin: 0; }
+
+/* "Gem ændringer" and "Annuller" on one line */
+.form-actions {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  flex-wrap: wrap;
+}

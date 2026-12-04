@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from flask import Blueprint, abort, current_app, render_template, request
+from flask import Blueprint, abort, current_app, redirect, render_template, request, url_for
 
 from .. import forms
 from ..agent_types import (
@@ -112,22 +112,34 @@ def list_agents():
     )
 
 
-@bp.route("/agent/rediger", methods=["GET", "POST"])
-def rediger():
-    """The form of an existing agent (?iri=...), filled in from the store.
+@dataclass
+class StoredAgent:
+    """An existing agent, read from the store for showing or editing."""
+
+    iri: str
+    agent_type: AgentType
+    form: AgentForm  # the stored values, as the form holds them
+    agents: list[AgentOption]  # every agent in the register (for names and dropdowns)
+
+    @property
+    def titles(self) -> dict[str, str]:
+        """IRI -> name of every agent, for showing links to other agents."""
+        return {option.iri: option.title for option in self.agents}
+
+
+def _read_agent(iri: str) -> tuple[StoredAgent | None, object]:
+    """The agent ``iri`` from the store, or (None, the response to send).
 
     Only an IRI from the register's own list of agents is accepted, so the
-    query string can never put anything else into a query. The type comes
-    from the stored agent and cannot be changed. A valid POST saves the agent
-    and shows the form again with the saved values. There is no redirect.
+    query string can never put anything else into a query; any other IRI is
+    a 404. The type comes from the stored agent.
     """
-    iri = request.args.get("iri", "")
     repository = current_repository()
     try:
         agents = repository.list_agents(AGENT_CLASSES)
     except Exception:  # noqa: BLE001 - surface the error in the UI
         current_app.logger.exception("Listing agents failed")
-        return _list_with_error(STORE_UNAVAILABLE)
+        return None, _list_with_error(STORE_UNAVAILABLE)
 
     agent = next((option for option in agents if option.iri == iri), None)
     agent_type = agent_type_for_class(agent.type) if agent else None
@@ -135,44 +147,64 @@ def rediger():
         abort(404)
 
     try:
-        stored = repository.get_agent(iri, agent_type)
+        form = repository.get_agent(iri, agent_type)
     except Exception:  # noqa: BLE001 - surface the error in the UI
-        # No form without the stored values: saving an empty form would wipe the agent.
+        # Never an empty page or form instead: saving an empty form would wipe the agent.
         current_app.logger.exception("Reading agent failed")
-        return _list_with_error(AGENT_UNAVAILABLE)
+        return None, _list_with_error(AGENT_UNAVAILABLE)
+    return StoredAgent(iri=iri, agent_type=agent_type, form=form, agents=agents), None
+
+
+@bp.route("/agent")
+def vis():
+    """An existing agent (?iri=...), read-only: only the fields that have a
+    value. "Rediger" opens the same agent in the form."""
+    stored, response = _read_agent(request.args.get("iri", ""))
+    if stored is None:
+        return response
+    return render_template(
+        "agent_view.html",
+        agent_type=stored.agent_type,
+        form=stored.form,
+        agent_iri=stored.iri,
+        titles=stored.titles,
+        relation_types={option.iri: option.title for option in RELATION_TYPES},
+        saved=request.args.get("gemt") == "1",
+    )
+
+
+@bp.route("/agent/rediger", methods=["GET", "POST"])
+def rediger():
+    stored, response = _read_agent(request.args.get("iri", ""))
+    if stored is None:
+        return response
+    iri, agent_type = stored.iri, stored.agent_type
 
     # the agent cannot be its own parent, member or relation target
-    options = _options(agent_type, [option for option in agents if option.iri != iri])
-    options.own_relations = stored.relation_iris
+    options = _options(agent_type, [option for option in stored.agents if option.iri != iri])
+    options.own_relations = stored.form.relation_iris
     errors: dict[str, str] = {}
     error = None
-    saved = False
-    form = stored
+    form = stored.form
 
     if request.method == "POST":
         form = forms.parse_form(agent_type, request.form)
         # "Har underorganisation" is read-only when editing: those triples are
         # stored on the other agents, and delete_agent.rq leaves them alone
         form.has_sub_organization = []
-        form.sub_organizations = stored.sub_organizations
+        form.sub_organizations = stored.form.sub_organizations
         errors = forms.validate(agent_type, form, options)
 
         if not errors:
             try:
-                repository.update_agent(iri, agent_type, form)
+                current_repository().update_agent(iri, agent_type, form)
             except Exception as exc:  # noqa: BLE001 - surface the error in the UI
                 current_app.logger.exception("Saving agent failed")
                 error = str(exc)
             else:
-                saved = True
-                # read it back, so new relations get their IRIs in the form
-                try:
-                    form = repository.get_agent(iri, agent_type)
-                except Exception:  # noqa: BLE001 - the save itself succeeded
-                    current_app.logger.exception("Reading agent after save failed")
-                options.own_relations = form.relation_iris
+                return redirect(url_for("agents.vis", iri=iri, gemt=1))
 
-    titles = {option.iri: option.title for option in agents}
+    titles = stored.titles
     return _render_form(
         agent_type,
         form,
@@ -180,7 +212,6 @@ def rediger():
         error,
         options,
         mode="edit",
-        saved=saved,
         agent_iri=iri,
         sub_organizations=[
             AgentOption(iri=child, title=titles.get(child, child), type="")
@@ -198,7 +229,6 @@ def _render_form(
     *,
     mode: str,
     created: AgentOption | None = None,
-    saved: bool = False,
     agent_iri: str = "",
     sub_organizations: list[AgentOption] | None = None,
 ):
@@ -211,7 +241,6 @@ def _render_form(
         errors=errors,
         error=error,
         created=created,
-        saved=saved,
         agent_iri=agent_iri,
         sub_organizations=sub_organizations or [],
         options=options,
