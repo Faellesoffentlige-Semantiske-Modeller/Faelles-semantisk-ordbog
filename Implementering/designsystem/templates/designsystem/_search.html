@@ -1,0 +1,14 @@
+{# The dkfds search field (https://designsystem.dk/komponenter/search/): a GET
+   form that submits to action as ?<name>=<text> when "Søg" is pressed.
+
+   value pre-fills the field with the current search, so the results page shows
+   what was searched for. #}
+{% macro search_form(action, name="q", value="", input_id="search", label="Søg efter indhold") %}
+<form action="{{ action }}" method="get" role="search">
+  <div class="form-group search">
+    <label for="{{ input_id }}" class="sr-only">{{ label }}</label>
+    <input class="form-input input-char-27" id="{{ input_id }}" name="{{ name }}" type="search" value="{{ value }}">
+    <button type="submit" class="button button-search">Søg</button>
+  </div>
+</form>
+{% endmacro %}

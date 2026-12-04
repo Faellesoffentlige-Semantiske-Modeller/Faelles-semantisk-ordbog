@@ -1,0 +1,12 @@
+PREFIX mdv:  <https://data.gov.dk/model/core/metadata-dictionary-vocabulary/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+
+SELECT ?item ?vocabulary ?itemType ?label
+WHERE {
+  ?item a mdv:DictionaryItem ;
+        mdv:definingGraph ?definingGraph .
+  OPTIONAL { ?item rdfs:isDefinedBy ?vocabulary }
+  OPTIONAL { ?item mdv:itemType ?itemType }
+  OPTIONAL { GRAPH ?definingGraph { ?item rdfs:label ?label } }
+}
+ORDER BY ?item

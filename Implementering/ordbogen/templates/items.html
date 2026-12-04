@@ -1,4 +1,5 @@
 {% from "designsystem/_back.html" import back_link %}
+{% from "designsystem/_search.html" import search_form %}
 {% from "_items_table.html" import items_table %}
 <!doctype html>
 <html lang="da">
@@ -15,13 +16,20 @@
     {{ back_link(url_for('main.index')) }}
     <h1>Potentielle ordbogselementer{% if vocabulary_title %} fra {{ vocabulary_title }}{% endif %}</h1>
 
+    {{ search_form(url_for('items.index'), value=search_text, label="Søg i ordbogselementer") }}
+
     {% if error %}
       <div class="alert alert-error" role="alert">
         <div class="alert-body"><p class="alert-text">{{ error }}</p></div>
       </div>
     {% else %}
-      <p>{{ count }} elementer(s).</p>
-      {{ items_table(cards, "sortingTable", interactive=True) }}
+      {% if search_text %}
+        <p>{{ count }} element(er) matcher søgningen <strong>{{ search_text }}</strong>, bedste match først.
+          <a href="{{ url_for('items.index') }}">Vis alle elementer</a></p>
+      {% else %}
+        <p>{{ count }} elementer(s).</p>
+      {% endif %}
+      {{ items_table(cards, "sortingTable", interactive=True, sorted_by_label=not search_text) }}
     {% endif %}
   </main>
   <script src="{{ url_for('designsystem.static', filename='dkfds/js/dkfds.js') }}"></script>
@@ -64,8 +72,10 @@
         });
       });
 
-      // Initial state: Betegnelse ascending, matching aria-sort in the markup.
-      sortBy(headers[0], 0, "ascending");
+      // Initial state: Betegnelse ascending, matching aria-sort in the markup. Hvis er der ikke sortering fra start
+      if (headers[0].getAttribute("aria-sort") === "ascending") {
+        sortBy(headers[0], 0, "ascending");
+      }
     })();
   </script>
 </body>

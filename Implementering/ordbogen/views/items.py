@@ -23,17 +23,21 @@ bp = Blueprint("items", __name__)
 
 @bp.route("/items")
 def index():
-    """Grid of cards, one per dictionary item, each linking to its detail page."""
+    """Table of cards, one per dictionary item, each linking to its detail page."""
     error = None
     cards = []
-    vocabulary_uri = request.args.get("uri", "").strip()
+    search_text = request.args.get("q", "").strip()
+    vocabulary_uri = "" if search_text else request.args.get("uri", "").strip()
     # The IRI is put into query text, so anything else is treated as not found.
     if vocabulary_uri and not is_safe_iri(vocabulary_uri):
         abort(404)
     vocabulary_title = ""
     try:
         repository = current_repository()
-        cards = repository.list_items(vocabulary_uri)
+        if search_text:
+            cards = repository.search_items(search_text)
+        else:
+            cards = repository.list_items(vocabulary_uri)
         if vocabulary_uri:
             vocabulary = repository.get_vocabulary(vocabulary_uri)
             vocabulary_title = vocabulary.title if vocabulary else ""
@@ -45,6 +49,7 @@ def index():
         cards=cards,
         count=len(cards),
         error=error,
+        search_text=search_text,
         vocabulary_title=vocabulary_title,
     )
 

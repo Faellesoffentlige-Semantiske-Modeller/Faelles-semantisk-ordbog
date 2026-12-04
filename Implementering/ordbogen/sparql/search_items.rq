@@ -1,0 +1,25 @@
+PREFIX vs:   <http://www.w3.org/2003/06/sw-vocab-status/ns#>
+PREFIX dct:  <http://purl.org/dc/terms/>
+PREFIX mdv:  <https://data.gov.dk/model/core/metadata-dictionary-vocabulary/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX text: <http://jena.apache.org/text#>
+
+
+SELECT ?item ?vocabulary ?itemType ?label
+WHERE {
+  {
+    SELECT ?item ?definingGraph (MAX(?score) AS ?relevance)
+    WHERE {
+      ?item a mdv:DictionaryItem ;
+            mdv:definingGraph ?definingGraph .
+      GRAPH ?definingGraph {
+        (?item ?score) text:query (rdfs:label rdfs:comment vs:term_status dct:title dct:description "$query" 200)
+      }
+    }
+    GROUP BY ?item ?definingGraph
+  }
+  OPTIONAL { ?item rdfs:isDefinedBy ?vocabulary }
+  OPTIONAL { ?item mdv:itemType ?itemType }
+  OPTIONAL { GRAPH ?definingGraph { ?item rdfs:label ?label } }
+}
+ORDER BY DESC(?relevance) ?item

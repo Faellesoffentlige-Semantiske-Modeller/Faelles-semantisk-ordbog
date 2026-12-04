@@ -6,6 +6,7 @@ only in the dataclasses from :mod:`ordbogen.models`.
 
 from __future__ import annotations
 
+import re
 from uuid import uuid4
 
 from rdflib import Graph, Literal, URIRef
@@ -46,6 +47,11 @@ def _item_type_names(rows) -> list[str]:
     return sorted(local_name(str(item_type)) for item_type in _distinct(rows, "itemType"))
 
 
+def _lucene_query(search_text: str) -> str:
+    words = re.findall(r"\w+", search_text.casefold())
+    return " AND ".join(f"({word}^3 OR {word}*^2 OR {word}~1)" for word in words)
+
+
 class DictionaryRepository:
     """Reads and writes the dictionary via Fuseki's SPARQL endpoints.
 
@@ -72,30 +78,42 @@ class DictionaryRepository:
 
     # --- reads ---------------------------------------------------------
 
-    def list_items(self, vocabulary_uri: str) -> list[ItemCard]:
-        """The dictionary items of one vocabulary; none if no vocabulary is given."""
-        if not vocabulary_uri:
+    def list_items(self, vocabulary_uri: str = "") -> list[ItemCard]:
+        """The dictionary items of one vocabulary, or of all of them if none is given."""
+        if vocabulary_uri:
+            query = load_sparql("list_items_by_vocabulary.rq", vocabulary=vocabulary_uri)
+        else:
+            query = load_sparql("list_items.rq")
+        cards = self._item_cards(query, vocabulary_uri)
+        return sorted(cards, key=lambda card: card.label.casefold())
+
+    def search_items(self, search_text: str) -> list[ItemCard]:
+        lucene_query = _lucene_query(search_text)
+        if not lucene_query:
             return []
+        return self._item_cards(load_sparql("search_items.rq", query=lucene_query))
+
+    def _item_cards(self, query: str, vocabulary_uri: str = "") -> list[ItemCard]:
         # An item comes back once per rdfs:label (one per language) and item type.
         rows_by_item: dict[str, list] = {}
-        for row in self.reader.query(
-            load_sparql("list_items_by_vocabulary.rq", vocabulary=vocabulary_uri)
-        ):
+        for row in self.reader.query(query):
             rows_by_item.setdefault(str(row.item), []).append(row)
 
         cards = []
         for item_iri, rows in rows_by_item.items():
             labels = [_term(label) for label in _distinct(rows, "label")]
             preferred = prefer_language(labels)
+            vocabularies = [] if vocabulary_uri else _distinct(rows, "vocabulary")
             cards.append(
                 ItemCard(
                     iri=item_iri,
-                    vocabulary=vocabulary_uri,
+                    vocabulary=vocabulary_uri
+                    or (str(vocabularies[0]) if vocabularies else ""),
                     name=preferred[0].value if preferred else "",
                     item_types=_item_type_names(rows),
                 )
             )
-        return sorted(cards, key=lambda card: card.label.casefold())
+        return cards
 
     def list_vocabularies(self) -> list[VocabularyCard]:
         """All semantic assets (vocabularies) with their labels and descriptions."""

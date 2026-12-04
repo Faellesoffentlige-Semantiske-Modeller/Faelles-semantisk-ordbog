@@ -3,17 +3,17 @@
    Used by /items (interactive: sortable headers, each row links to the item)
    and by the preview on /upload (plain: nothing to click). The sorting script
    is in items.html and finds the table by its id. #}
-{% macro items_table(cards, table_id, interactive=False, describedby="") -%}
+{% macro items_table(cards, table_id, interactive=False, describedby="", sorted_by_label=True) -%}
 {% set sprite = url_for('designsystem.static', filename='dkfds/img/all-svg-icons.svg') -%}
 <table class="items-table" id="{{ table_id }}"{% if describedby %} aria-describedby="{{ describedby }}"{% endif %}>
   <thead>
     <tr>
       {% if interactive %}
-      <th scope="col" class="table-header-no-wrap" aria-sort="ascending">
+      <th scope="col" class="table-header-no-wrap"{% if sorted_by_label %} aria-sort="ascending"{% endif %}>
         <button type="button" class="button button-unstyled" id="btn-sort-by-betegnelse" data-sort-index="0">
           Betegnelse
-          <span class="sr-only">Klik for at sortere faldende</span>
-          <svg class="icon-svg mr-0 ml-2" focusable="false" aria-hidden="true"><use href="{{ sprite }}#sort-table-ascending"></use></svg>
+          <span class="sr-only">Klik for at sortere {{ "faldende" if sorted_by_label else "stigende" }}</span>
+          <svg class="icon-svg mr-0 ml-2" focusable="false" aria-hidden="true"><use href="{{ sprite }}#sort-table-{{ 'ascending' if sorted_by_label else 'none' }}"></use></svg>
         </button>
       </th>
       <th scope="col">URI</th>
