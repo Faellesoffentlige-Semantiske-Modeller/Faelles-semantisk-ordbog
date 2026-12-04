@@ -111,8 +111,8 @@ SOFTWARE_AGENT = AgentType(
     key="softwareagent",
     cls=PROV.SoftwareAgent,
     curie="prov:SoftwareAgent",
-    name="softwareagent",
-    title="Softwareagent",
+    name="software agent",
+    title="Software agent",
     summary="Software, der handler som agent, fx et system eller en tjeneste.",
     sections=(DESCRIPTION, PERIOD),
 )

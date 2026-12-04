@@ -55,7 +55,8 @@
 {# rdfs:label: every agent type has it #}
 {% macro label_section(form, errors, f) %}
 <div class="form-group{% if errors.get(f.LABEL) %} form-error{% endif %}">
-  <label class="form-label" for="{{ f.LABEL }}">Betegnelse</label>
+  <label class="form-label" for="{{ f.LABEL }}">Betegnelse<span class="weight-normal"> (*skal
+            udfyldes)</span></label>
   <span class="form-hint" id="{{ f.LABEL }}-hint">
     Påkrævet. Navnet som almindelig tekst uden sprogmærkning (<code>rdfs:label</code>).
   </span>
@@ -68,14 +69,14 @@
 {# NAMES: skos:prefLabel (da, en) and any number of skos:altLabel #}
 {% macro names_section(form, errors, f, agent_type) %}
 <fieldset>
-  <legend class="h3">Foretrukken term</legend>
+  <legend class="h3">Foretrukken term </legend>
   <p class="form-hint">
     Den foretrukne term (<code>skos:prefLabel</code>).
     {% if agent_type.pref_label_required %}Dansk er påkrævet, engelsk er valgfrit.{% else %}Valgfri.{% endif %}
   </p>
 
   <div class="form-group{% if errors.get(f.PREF_LABEL_DA) %} form-error{% endif %}">
-    <label class="form-label" for="{{ f.PREF_LABEL_DA }}">Dansk</label>
+    <label class="form-label" for="{{ f.PREF_LABEL_DA }}">Dansk{% if agent_type.pref_label_required %}<span class="weight-normal"> (*skal udfyldes)</span>{% endif %}</label>
     {{ error_for(f.PREF_LABEL_DA, errors) }}
     <input type="text" class="form-input" id="{{ f.PREF_LABEL_DA }}" name="{{ f.PREF_LABEL_DA }}"
            lang="da" value="{{ form.pref_label_da }}"
@@ -252,7 +253,7 @@
    options is models.FormOptions. Rows are numbered (relation-0-...). #}
 {% macro relations_section(form, errors, f, options, agent_type) %}
 <fieldset>
-  <legend class="h3">Relationer</legend>
+  <legend class="h3">Kvalificerede relationer</legend>
   <p class="form-hint">
     Valgfrit. En relation (<code>ovx:Relation</code>) fra denne agent til en
     anden agent i registret, fx ejerskab eller leverandørforhold. Den gemmes
