@@ -1,4 +1,6 @@
-FROM maven:3.9-eclipse-temurin-21-alpine AS fetch
+ARG DOCKERHUB=docker.io/library
+
+FROM ${DOCKERHUB}/maven:3.9-eclipse-temurin-21-alpine AS fetch
 
 ENV LANG=C.UTF-8
 
@@ -32,7 +34,7 @@ RUN set -eux; \
     mvn dependency:get -DgroupId=org.apache.shiro.tools -DartifactId=shiro-tools-hasher -Dclassifier=cli -Dversion=${SHIRO_HASHER_VERSION}; \
     cp /root/.m2/repository/org/apache/shiro/tools/shiro-tools-hasher/${SHIRO_HASHER_VERSION}/shiro-tools-hasher-${SHIRO_HASHER_VERSION}-cli.jar shiro-tools-hasher.jar
 
-FROM eclipse-temurin:21-jre-alpine AS runtime
+FROM ${DOCKERHUB}/eclipse-temurin:21-jre-alpine AS runtime
 
 ENV LANG=C.UTF-8
 
@@ -41,7 +43,7 @@ RUN set -eux; \
     apk add --no-cache bash curl ca-certificates findutils coreutils gettext pwgen procps tini; \
     rm -rf /var/cache/apk/*
 
-ENV FUSEKI_VERSION=5.5.0
+ENV FUSEKI_VERSION=6.0.0
 ENV FUSEKI_BASE=/fuseki
 ENV FUSEKI_HOME=/jena-fuseki
 
@@ -59,8 +61,13 @@ COPY shiro.ini ${FUSEKI_HOME}/shiro.ini
 COPY docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod 755 /docker-entrypoint.sh
 
-# Create non-root user/group
-RUN addgroup -S fuseki && adduser -G fuseki -S -D -H fuseki
+# Dataset definitions. Baked in so Kubernetes needs no bind mount;
+# docker-compose still mounts ./config over this for local edits.
+COPY config/datasets.ttl /fuseki-config/datasets.ttl
+
+# Create non-root user/group with a fixed numeric id: the platform requires a
+# numeric user (Pod Security "restricted"), and the chart sets fsGroup 10001.
+RUN addgroup -S -g 10001 fuseki && adduser -G fuseki -S -D -H -u 10001 fuseki
 
 # Where we start our server from
 WORKDIR ${FUSEKI_HOME}
@@ -75,7 +82,7 @@ RUN set -eux; \
 VOLUME ${FUSEKI_BASE}
 
 EXPOSE 3030
-USER fuseki
+USER 10001
 
 ENTRYPOINT ["/sbin/tini", "--", "/docker-entrypoint.sh"]
-CMD ["/jena-fuseki/fuseki-server"]
+CMD ["/jena-fuseki/fuseki-server", "--config=/fuseki-config/datasets.ttl"]

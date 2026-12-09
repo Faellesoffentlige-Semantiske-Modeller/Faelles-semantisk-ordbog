@@ -18,6 +18,13 @@ import organisationsRegister
 import ordbogen
 
 app = ordbogen.create_app()
+
+
+@app.get("/healthz")
+def healthz():
+    return "ok", 200, {"Content-Type": "text/plain"}
+
+
 app.wsgi_app = DispatcherMiddleware(
     app.wsgi_app,
     {"/organisationer": organisationsRegister.create_app()},

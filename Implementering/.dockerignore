@@ -5,3 +5,10 @@ venv/
 .git/
 .gitignore
 *.md
+
+# Fuseki is its own image (built from TripleStore/). Keeps the local admin
+# password file and backups out of the ui image.
+TripleStore/
+**/secrets/
+Dockerfile
+docker-compose*.yml

@@ -1,0 +1,5 @@
+# Keep the local admin password and data dumps out of the build context.
+secrets/
+Backups/
+*.md
+docker-compose*.yml
